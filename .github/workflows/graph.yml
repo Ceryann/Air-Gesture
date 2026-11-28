@@ -32,9 +32,9 @@ jobs:
         run: pip install "graphifyy==0.8.3"
 
       - name: Bangun graph (hanya kode, tanpa API key)
-        run: |
-          graphify extract . --code-only
-          graphify cluster-only . --no-label --no-viz
+        # "update" membaca kode lewat tree-sitter tanpa LLM.
+        # Jangan pakai "extract": perintah itu memanggil LLM dan butuh API key.
+        run: graphify update .
 
       - name: Commit peta ke repo
         run: |
