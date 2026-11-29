@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🖐️ AirControl — GestureInput
+# 🖐️ AeroTouch
 
 **Kendalikan mouse laptop Windows dengan gestur tangan di depan webcam.**
 Tanpa sensor khusus, tanpa cloud, tanpa kirim satu frame pun keluar dari laptopmu.
@@ -16,11 +16,11 @@ Tanpa sensor khusus, tanpa cloud, tanpa kirim satu frame pun keluar dari laptopm
 
 ## Ringkasan
 
-AirControl membaca tangan lewat webcam, mengenali gestur, lalu menyuntikkan event mouse ke Windows secara langsung. Ia bukan pengganti mouse, melainkan **jalur input alternatif** untuk saat kontak fisik tidak praktis: presentasi sambil berdiri, menonton atau membaca saat tangan sibuk, atau pengguna dengan keterbatasan gerak tangan.
+AeroTouch membaca tangan lewat webcam, mengenali gestur, lalu menyuntikkan event mouse ke Windows secara langsung. Ia bukan pengganti mouse, melainkan **jalur input alternatif** untuk saat kontak fisik tidak praktis: presentasi sambil berdiri, menonton atau membaca saat tangan sibuk, atau pengguna dengan keterbatasan gerak tangan.
 
 Empat hal yang jadi fokus rekayasa, karena di sinilah sistem gestur biasanya gagal:
 
-| Masalah umum | Cara AirControl menanganinya |
+| Masalah umum | Cara AeroTouch menanganinya |
 |---|---|
 | **Latensi** | Pipeline 3 thread dengan buffer satu frame: frame lama dibuang, yang diproses selalu yang terbaru |
 | **Kursor bergetar** | One Euro Filter pada koordinat piksel layar: halus saat tangan diam, tetap responsif saat bergerak cepat |
