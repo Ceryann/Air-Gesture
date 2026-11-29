@@ -1,5 +1,5 @@
 @echo off
 cd /d "%~dp0"
-GestureInput.exe --selfcheck
+AeroTouch.exe --selfcheck
 echo.
 pause

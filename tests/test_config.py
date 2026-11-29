@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from gesture_core import config
-from gesture_core.config import Config
+from aerotouch import config
+from aerotouch.config import Config
 
 
 class ConfigTests(unittest.TestCase):
@@ -18,7 +18,7 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual(config._resource_root(), Path("/tmp/_internal"))
 
     def test_resource_root_in_dev(self):
-        self.assertTrue((config._resource_root() / "gesture_core").is_dir())
+        self.assertTrue((config._resource_root() / "aerotouch").is_dir())
 
     def test_from_json_rejects_unknown_keys(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:

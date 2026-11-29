@@ -1,10 +1,10 @@
 """Smoke test pipeline end-to-end tanpa kamera/MediaPipe: landmark sintetis -> backend dry-run."""
 import unittest
 
-from gesture_core.backends import DryRunBackend
-from gesture_core.config import Config
-from gesture_core.pipeline import Pipeline
-from gesture_core.types import LandmarkFrame
+from aerotouch.backends import DryRunBackend
+from aerotouch.config import Config
+from aerotouch.pipeline import Pipeline
+from aerotouch.types import LandmarkFrame
 from tests.synth import make_hand
 
 

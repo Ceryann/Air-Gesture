@@ -2,7 +2,7 @@ import random
 import statistics
 import unittest
 
-from gesture_core.one_euro import OneEuroFilter
+from aerotouch.one_euro import OneEuroFilter
 
 
 class OneEuroTests(unittest.TestCase):

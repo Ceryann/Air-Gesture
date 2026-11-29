@@ -1,9 +1,9 @@
 import unittest
 
-from gesture_core.config import Config
-from gesture_core.cursor_mapper import CursorMapper
-from gesture_core.state_machine import GestureStateMachine, State
-from gesture_core.types import FIST, NONE, OPEN_PALM, PINCH, PINCH_MIDDLE, SHAKA, TWO_FINGER
+from aerotouch.config import Config
+from aerotouch.cursor_mapper import CursorMapper
+from aerotouch.state_machine import GestureStateMachine, State
+from aerotouch.types import FIST, NONE, OPEN_PALM, PINCH, PINCH_MIDDLE, SHAKA, TWO_FINGER
 from tests.synth import ev
 
 FPS = 30

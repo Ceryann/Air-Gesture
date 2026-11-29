@@ -160,8 +160,8 @@ pusat telapak (0..1) ─► active_region ─► piksel layar ─► One Euro Fi
 Cocok untuk semua kasus, termasuk bila **Smart App Control** memblokir `.exe`/DLL hasil bundle. Butuh Python 3.10–3.12.
 
 ```bat
-git clone https://github.com/Ceryann/Air-Gesture.git
-cd Air-Gesture
+git clone https://github.com/Ceryann/AeroTouch.git
+cd AeroTouch
 setup.bat
 ```
 
@@ -185,19 +185,19 @@ Bila memakai zip unduhan: klik kanan zip → Properties → **Unblock** sebelum 
 python -m venv .venv && .venv\Scripts\activate
 pip install -r requirements.txt
 python scripts\download_model.py        :: sekali saja; setelah itu offline
-python -m gesture_core --dry-run        :: preview saja
-python -m gesture_core                  :: kontrol mouse sungguhan
-python -m gesture_core --no-preview     :: ukur latensi tanpa beban jendela preview
-python -m gesture_core --selfcheck      :: verifikasi dependensi + model tanpa kamera
-python -m gesture_core --print-config   :: tampilkan konfigurasi efektif
+python -m aerotouch --dry-run        :: preview saja
+python -m aerotouch                  :: kontrol mouse sungguhan
+python -m aerotouch --no-preview     :: ukur latensi tanpa beban jendela preview
+python -m aerotouch --selfcheck      :: verifikasi dependensi + model tanpa kamera
+python -m aerotouch --print-config   :: tampilkan konfigurasi efektif
 ```
 
 ### Build `.exe` portabel (GitHub Actions)
 
-Workflow `build-windows.yml` menjalankan tes, membangun `GestureInput.exe` dengan PyInstaller (model sudah terbundel), lalu menjalankan `--selfcheck` pada hasil build.
+Workflow `build-windows.yml` menjalankan tes, membangun `AeroTouch.exe` dengan PyInstaller (model sudah terbundel), lalu menjalankan `--selfcheck` pada hasil build.
 
 1. Push ke `main`, buka tab **Actions** → **Build Windows** (±5–10 menit).
-2. Unduh artifact **GestureInput-windows-x64**, ekstrak, jalankan `GestureInput-DryRun.bat`.
+2. Unduh artifact **AeroTouch-windows-x64**, ekstrak, jalankan `AeroTouch-DryRun.bat`.
 3. Rilis permanen: `git tag v0.1.0 && git push origin v0.1.0` → zip otomatis muncul di **Releases**.
 
 ---
@@ -216,7 +216,7 @@ Workflow `build-windows.yml` menjalankan tes, membangun `GestureInput.exe` denga
 
 ## Konfigurasi dan tuning
 
-Semua ambang batas ada di `gesture_core/config.py`. Untuk menimpanya, buat berkas JSON berisi kunci yang ingin diubah lalu jalankan dengan `--config profil.json`. Jendela preview menampilkan angka mentah (`ext i/m/r/p`, `pinch=`, `pinchM=`) untuk membantu tuning.
+Semua ambang batas ada di `aerotouch/config.py`. Untuk menimpanya, buat berkas JSON berisi kunci yang ingin diubah lalu jalankan dengan `--config profil.json`. Jendela preview menampilkan angka mentah (`ext i/m/r/p`, `pinch=`, `pinchM=`) untuk membantu tuning.
 
 | Parameter | Default | Efek |
 |---|:-:|---|
@@ -242,8 +242,8 @@ Urutan tuning yang disarankan: (1) pastikan label benar di `--dry-run`, (2) atur
 ## Struktur proyek
 
 ```text
-Air-Gesture/
-├── gesture_core/
+AeroTouch/
+├── aerotouch/
 │   ├── __main__.py          # titik masuk CLI
 │   ├── pipeline.py          # menyambung 3 thread + eksekusi aksi
 │   ├── capture.py           # thread 1: kamera

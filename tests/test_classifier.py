@@ -1,8 +1,8 @@
 import unittest
 
-from gesture_core.classifier import HeuristicClassifier
-from gesture_core.config import Config
-from gesture_core.types import FIST, OPEN_PALM, PINCH, PINCH_MIDDLE, SHAKA, TWO_FINGER
+from aerotouch.classifier import HeuristicClassifier
+from aerotouch.config import Config
+from aerotouch.types import FIST, OPEN_PALM, PINCH, PINCH_MIDDLE, SHAKA, TWO_FINGER
 from tests.synth import make_hand
 
 

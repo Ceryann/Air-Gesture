@@ -1,7 +1,7 @@
 """Generator landmark tangan sintetis (tangan menghadap kamera, jari ke atas, y ke bawah)."""
 import numpy as np
 
-from gesture_core.types import GestureEvent, HandLandmarks
+from aerotouch.types import GestureEvent, HandLandmarks
 
 _MCP_X = {"index": 0.44, "middle": 0.50, "ring": 0.56, "pinky": 0.61}
 _IDX = {"index": 5, "middle": 9, "ring": 13, "pinky": 17}

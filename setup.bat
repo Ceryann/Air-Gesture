@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 call "%~dp0_env.bat"
-echo === GestureInput: setup (sekali saja) ===
+echo === AeroTouch: setup (sekali saja) ===
 echo Semua file dipasang DI DALAM folder ini. Hapus folder = bersih total.
 echo.
 
@@ -40,7 +40,7 @@ echo [3/4] Mengunduh model tangan ke folder models ...
 
 echo.
 echo [4/4] Cek instalasi ...
-".venv\Scripts\python.exe" -m gesture_core --selfcheck || goto :selfcheck_err
+".venv\Scripts\python.exe" -m aerotouch --selfcheck || goto :selfcheck_err
 
 echo.
 echo === SETUP SELESAI. Jalankan: jalankan-dryrun.bat ===
