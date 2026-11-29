@@ -1,7 +1,7 @@
 # Graph Report - Air-Gesture  (2026-11-29)
 
 ## Corpus Check
-- 27 files · ~9,894 words
+- 27 files · ~9,892 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `46abee58`
+- Built from commit: `75adb1f2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -71,7 +71,7 @@ Nodes (13): CapturedFrame, CaptureThread, Thread 1: capture kamera. Frame di-fli
 
 ### Community 3 - "Community 3"
 Cohesion: 0.07
-Nodes (26): 1. Klasifikasi gestur (tanpa machine learning), 2. State machine: mode kursor, 3. Dari tangan ke kursor, 4. Injeksi input, 🖐️ AirControl — GestureInput, Alur data, Bagaimana sistem bekerja, Batasan pengukuran latensi (+18 more)
+Nodes (26): 1. Klasifikasi gestur (tanpa machine learning), 2. State machine: mode kursor, 3. Dari tangan ke kursor, 4. Injeksi input, 🖐️ AeroTouch, Alur data, Bagaimana sistem bekerja, Batasan pengukuran latensi (+18 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.17
