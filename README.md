@@ -1,103 +1,310 @@
-# GestureInput — Fase 0 (Proof of Concept)
+<div align="center">
 
-Pipeline Python murni: webcam → MediaPipe HandLandmarker → klasifikasi heuristik → state machine → One Euro Filter → injeksi mouse Windows.
-Tujuan Fase 0: **validasi latensi, kehalusan kursor, dan kelayakan** di satu laptop target — bukan fitur lengkap.
+# 🖐️ AirControl — GestureInput
 
-## Cara kerja: "mode kursor" (seperti touchpad)
+**Kendalikan mouse laptop Windows dengan gestur tangan di depan webcam.**
+Tanpa sensor khusus, tanpa cloud, tanpa kirim satu frame pun keluar dari laptopmu.
 
-Di luar mode kursor, semua gestur **diabaikan** (tangan bebas melintas di depan kamera). Satu gestur membuka mode, lalu semua fitur touchpad bekerja di dalamnya.
+![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.12-3776AB?logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-HandLandmarker-00A67E)
+![Privasi](https://img.shields.io/badge/pemrosesan-100%25%20lokal-success)
 
-| Gestur | Aksi |
+</div>
+
+---
+
+## Ringkasan
+
+AirControl membaca tangan lewat webcam, mengenali gestur, lalu menyuntikkan event mouse ke Windows secara langsung. Ia bukan pengganti mouse, melainkan **jalur input alternatif** untuk saat kontak fisik tidak praktis: presentasi sambil berdiri, menonton atau membaca saat tangan sibuk, atau pengguna dengan keterbatasan gerak tangan.
+
+Empat hal yang jadi fokus rekayasa, karena di sinilah sistem gestur biasanya gagal:
+
+| Masalah umum | Cara AirControl menanganinya |
 |---|---|
-| **Telapak terbuka, ditahan 0,5 dtk** | **Masuk mode kursor** |
-| Telapak terbuka (di dalam mode) | Kursor bergerak (titik acuan: pusat telapak) |
-| Pinch ibu jari + telunjuk | Tombol kiri ditekan saat pinch, dilepas saat pinch dilepas = **klik** |
-| Pinch dua kali cepat | **Double-click** (digabung oleh OS) |
-| Pinch ditahan > 0,35 dtk, gerakkan tangan | **Drag** (lepas pinch = lepas tombol) |
-| Pinch ibu jari + **jari tengah** | **Klik kanan** (sekali per pinch) |
-| Dua jari (telunjuk + tengah), naik/turun | Scroll (rate control) |
-| **Kepalan, ditahan 0,5 dtk** (atau tangan hilang > 1 dtk) | **Keluar mode kursor** |
-| **Shaka** (ibu jari + kelingking), tahan 2 dtk | **Freeze / unfreeze** (selalu aktif, juga di luar mode) |
+| **Latensi** | Pipeline 3 thread dengan buffer satu frame: frame lama dibuang, yang diproses selalu yang terbaru |
+| **Kursor bergetar** | One Euro Filter pada koordinat piksel layar: halus saat tangan diam, tetap responsif saat bergerak cepat |
+| **Gestur salah picu** | *Mode kursor*: di luar mode semua gestur diabaikan, ditambah debounce, hysteresis, dan ambang keyakinan |
+| **Capek dan sulit dipelajari** | Metafora touchpad: gestur yang sama dengan yang sudah dikenal tangan kita |
 
-Ditunda: zoom dua tangan (Fase 2), overlay final, guard input fisik (FR-12), kalibrasi.
+---
 
-Pose yang tidak dikenali di dalam mode hanya ditahan (tidak keluar mode, tidak ada output). Tombol mouse yang sedang tertekan **selalu dilepas** bila pinch hilang, tangan hilang > 0,2 dtk, freeze, keluar mode, atau program ditutup.
+## Gestur
 
-## Menjalankan (Windows, Python 3.10–3.12)
+Semua gestur **diabaikan** sampai kamu masuk ke *mode kursor*, jadi tangan boleh bebas melintas di depan kamera.
+
+| | Gestur | Aksi |
+|:-:|---|---|
+| ✋ | **Telapak terbuka**, ditahan 0,5 dtk | **Masuk mode kursor** |
+| ✋ | Telapak terbuka (di dalam mode) | Kursor bergerak mengikuti pusat telapak |
+| 🤏 | Pinch ibu jari + telunjuk | **Klik kiri** (tombol turun saat pinch, naik saat dilepas) |
+| 🤏🤏 | Pinch dua kali cepat | **Double-click** |
+| 🤏➡️ | Pinch ditahan > 0,35 dtk, lalu gerakkan tangan | **Drag** |
+| 🤏 | Pinch ibu jari + **jari tengah** | **Klik kanan** |
+| ✌️ | Dua jari (telunjuk + tengah), naik/turun | **Scroll** (makin jauh dari titik awal, makin cepat) |
+| ✊ | Kepalan, ditahan 0,5 dtk (atau tangan hilang > 1 dtk) | **Keluar mode kursor** |
+| 🤙 | **Shaka** (ibu jari + kelingking), ditahan 2 dtk | **Freeze / unfreeze**, aktif kapan saja |
+
+Pose yang tidak dikenali di dalam mode hanya ditahan: tidak keluar mode dan tidak menghasilkan aksi. Tombol mouse yang sedang tertekan **selalu dilepas** bila pinch hilang, tangan hilang lebih dari 0,2 dtk, freeze, keluar mode, atau program ditutup, jadi tombol tidak akan nyangkut.
+
+---
+
+## Bagaimana sistem bekerja
+
+### Alur data
+
+```mermaid
+flowchart LR
+    CAM["📷 Webcam<br/>640×480 · 30 fps"]
+
+    subgraph T1["Thread 1 · Capture"]
+        direction TB
+        CAP["OpenCV<br/>baca frame + flip cermin"]
+    end
+
+    subgraph T2["Thread 2 · Inference"]
+        direction TB
+        MP["MediaPipe HandLandmarker<br/>21 landmark 3D per tangan"]
+    end
+
+    subgraph T3["Thread 3 · Control loop (thread utama)"]
+        direction TB
+        CLS["Classifier<br/>heuristik geometri"] --> SM["State machine<br/>mode kursor"]
+        SM -->|cursor_target| MAP["Cursor mapper<br/>+ One Euro Filter"]
+        SM -->|mouse_down · mouse_up<br/>click · scroll| EXE["Eksekutor aksi"]
+        MAP --> EXE
+    end
+
+    BE["InputBackend<br/>Windows: ctypes"]
+    APP["🖥️ Aplikasi di layar"]
+
+    CAM --> CAP
+    CAP -- "buffer 1 frame<br/>(frame lama dibuang)" --> MP
+    MP -- "buffer 1 frame" --> CLS
+    EXE --> BE --> APP
+```
+
+| Tahap | Tugas | Berkas |
+|---|---|---|
+| **Capture** | Membaca kamera (MJPG untuk 30 fps stabil), membalik gambar seperti cermin | `capture.py` |
+| **Inference** | Menjalankan MediaPipe mode `LIVE_STREAM` secara asinkron, menghasilkan 21 titik tangan | `inference.py` |
+| **Classifier** | Mengubah landmark menjadi label gestur (`open_palm`, `pinch`, `pinch_middle`, `two_finger`, `fist`, `shaka`) | `classifier.py` |
+| **State machine** | Memutuskan kapan gestur boleh menjadi aksi; menghasilkan perintah abstrak (`ActionCommand`) | `state_machine.py` |
+| **Cursor mapper** | Memetakan posisi tangan ke piksel layar, lalu menghaluskannya | `cursor_mapper.py`, `one_euro.py` |
+| **Backend** | Menyuntikkan event ke OS lewat antarmuka `InputBackend` | `backends/` |
+
+### 1. Klasifikasi gestur (tanpa machine learning)
+
+Classifier murni geometri, sehingga cepat dan mudah di-debug:
+
+- **Jari terulur** bila jarak ujung jari ke pergelangan dibagi jarak pangkal jari ke pergelangan melebihi `ext_ratio` (1,4). Karena yang dibandingkan adalah *jarak ke pergelangan* (bukan sumbu Y), tangan yang miring tetap terbaca.
+- Semua ukuran dinormalisasi terhadap ukuran tangan dan dikoreksi rasio aspek, jadi hasilnya tidak bergantung pada jarak ke kamera.
+- **Pinch** punya *hysteresis*: masuk di rasio 0,28, baru keluar di 0,42, sehingga tidak berkedip di ambang batas. Pinch telunjuk dan pinch jari tengah dibedakan dari ujung jari mana yang disentuh ibu jari (yang lebih dekat menang).
+- Label dengan keyakinan di bawah `min_confidence` (0,8) dianggap tidak dikenali.
+
+### 2. State machine: mode kursor
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDLE
+    IDLE --> CURSOR_ACTIVE: telapak terbuka ditahan 0,5 dtk
+
+    CURSOR_ACTIVE --> SCROLL_ACTIVE: dua jari
+    SCROLL_ACTIVE --> CURSOR_ACTIVE: telapak terbuka
+
+    CURSOR_ACTIVE --> CLICK_PENDING: pinch telunjuk, tombol kiri turun
+    CLICK_PENDING --> CURSOR_ACTIVE: pinch dilepas, tombol naik
+    CLICK_PENDING --> DRAG_ACTIVE: pinch ditahan lebih dari 0,35 dtk
+    DRAG_ACTIVE --> CURSOR_ACTIVE: pinch dilepas, tombol naik
+
+    CURSOR_ACTIVE --> RIGHT_WAIT: pinch jari tengah, klik kanan
+    RIGHT_WAIT --> CURSOR_ACTIVE: pinch dilepas
+
+    CURSOR_ACTIVE --> IDLE: kepalan 0,5 dtk atau tangan hilang 1 dtk
+    SCROLL_ACTIVE --> IDLE: kepalan 0,5 dtk atau tangan hilang 1 dtk
+
+    IDLE --> FROZEN: shaka 2 dtk atau Ctrl+Alt+F
+    FROZEN --> IDLE: shaka 2 dtk atau Ctrl+Alt+F
+```
+
+Beberapa mekanisme yang membuatnya andal:
+
+- **Debounce label**: sebuah gestur baru dianggap stabil setelah 3 frame berturut-turut (2 frame untuk pinch agar klik tetap cepat).
+- **Toleransi tangan hilang** 0,2 dtk untuk kedipan deteksi; tombol yang sedang ditekan langsung dilepas setelah itu.
+- **Kursor dikunci** saat pinch mulai terbentuk dan 0,4 dtk setelah klik, supaya klik dan double-click tidak menggeser target.
+- **Scroll mutually exclusive** dengan gerak kursor; scroll memakai *rate control* (kecepatan sebanding offset vertikal dari titik awal pose dua jari, dengan deadzone dan batas maksimum).
+- **Freeze** bisa dipicu dari gestur maupun hotkey, dan selalu melepas tombol yang tertekan.
+
+State machine tidak menyentuh OS. Ia hanya menghasilkan `ActionCommand`, sehingga seluruh logikanya diuji otomatis tanpa kamera.
+
+### 3. Dari tangan ke kursor
+
+```text
+pusat telapak (0..1) ─► active_region ─► piksel layar ─► One Euro Filter ─► SetCursorPos
+```
+
+- **Titik acuan = pusat telapak** (rata-rata pergelangan dan empat pangkal jari), bukan ujung jari, karena lebih stabil saat pinch.
+- **`active_region`** (default 0,2–0,8 horizontal, 0,15–0,75 vertikal dari frame) dipetakan ke seluruh layar, jadi tangan tidak perlu menjangkau tepi gambar kamera.
+- **One Euro Filter** diterapkan di *piksel layar*, bukan koordinat ternormalisasi, agar parameternya bermakna (piksel per detik). Filter di-reset saat mode berubah atau ada jeda panjang.
+
+### 4. Injeksi input
+
+`InputBackend` adalah antarmuka kecil (`move`, `button`, `scroll`, `screen_size`). Implementasi Windows memakai `ctypes` murni (`SetCursorPos` dan `mouse_event`) tanpa library tambahan di jalur output, dengan `SetProcessDPIAware()` agar koordinat tidak meleset di layar DPI tinggi. Ada juga `DryRunBackend` yang hanya mencatat, aman untuk uji pertama. Platform lain cukup menambah satu implementasi `InputBackend`.
+
+---
+
+## Mulai cepat
+
+### Dari kode sumber (disarankan)
+
+Cocok untuk semua kasus, termasuk bila **Smart App Control** memblokir `.exe`/DLL hasil bundle. Butuh Python 3.10–3.12.
+
+```bat
+git clone https://github.com/Ceryann/Air-Gesture.git
+cd Air-Gesture
+setup.bat
+```
+
+`setup.bat` (sekali saja) membuat `.venv`, memasang dependensi, mengunduh model tangan, lalu menjalankan cek instalasi. Setelah itu:
+
+| Berkas | Fungsi |
+|---|---|
+| **`jalankan-dryrun.bat`** | Mode uji: hanya preview, **mouse asli tidak disentuh** |
+| **`jalankan.bat`** | Mengontrol mouse sungguhan |
+| `cek-instalasi.bat` | Diagnosis dependensi dan model |
+
+> **Mulai dari dry-run.** Pastikan label di jendela preview stabil dan benar sebelum menyalakan kontrol mouse sungguhan.
+
+Semua yang dipasang (`.venv`, `models`, `.cache`) berada di dalam folder proyek. **Menghapus folder = menghapus semuanya**; di luar folder hanya Python itu sendiri dan file sementara Windows.
+
+Bila memakai zip unduhan: klik kanan zip → Properties → **Unblock** sebelum diekstrak.
+
+### Perintah manual
 
 ```bat
 python -m venv .venv && .venv\Scripts\activate
 pip install -r requirements.txt
 python scripts\download_model.py        :: sekali saja; setelah itu offline
-python -m gesture_core --dry-run        :: UJI PERTAMA: preview saja, mouse asli tidak disentuh
+python -m gesture_core --dry-run        :: preview saja
 python -m gesture_core                  :: kontrol mouse sungguhan
 python -m gesture_core --no-preview     :: ukur latensi tanpa beban jendela preview
-python -m pytest tests                  :: atau: python -m unittest discover -s tests -t .
+python -m gesture_core --selfcheck      :: verifikasi dependensi + model tanpa kamera
+python -m gesture_core --print-config   :: tampilkan konfigurasi efektif
 ```
 
-**Pengaman:** `Ctrl+Alt+F` = freeze/unfreeze, `Ctrl+Alt+Q` = keluar, `q`/`ESC` di jendela preview, `Ctrl+C` di terminal.
-Gunakan `--dry-run` dulu sampai label di preview stabil.
+### Build `.exe` portabel (GitHub Actions)
 
-## Build tanpa install apa pun (GitHub Actions)
+Workflow `build-windows.yml` menjalankan tes, membangun `GestureInput.exe` dengan PyInstaller (model sudah terbundel), lalu menjalankan `--selfcheck` pada hasil build.
 
-Workflow `.github/workflows/build-windows.yml` menjalankan tes, membangun `GestureInput.exe` (PyInstaller, **model sudah terbundel**), lalu menjalankan `--selfcheck` pada exe hasil build.
+1. Push ke `main`, buka tab **Actions** → **Build Windows** (±5–10 menit).
+2. Unduh artifact **GestureInput-windows-x64**, ekstrak, jalankan `GestureInput-DryRun.bat`.
+3. Rilis permanen: `git tag v0.1.0 && git push origin v0.1.0` → zip otomatis muncul di **Releases**.
 
-```bash
-git init && git add . && git commit -m "GestureInput Fase 0"
-git branch -M main
-git remote add origin https://github.com/<user>/<repo>.git
-git push -u origin main
+---
+
+## Pengaman
+
+| Cara | Efek |
+|---|---|
+| `Ctrl` + `Alt` + `F` | Freeze / unfreeze |
+| `Ctrl` + `Alt` + `Q` | Keluar |
+| `q` / `ESC` di jendela preview | Keluar |
+| `Ctrl` + `C` di terminal | Keluar |
+| Gestur shaka 2 dtk | Freeze / unfreeze |
+
+---
+
+## Konfigurasi dan tuning
+
+Semua ambang batas ada di `gesture_core/config.py`. Untuk menimpanya, buat berkas JSON berisi kunci yang ingin diubah lalu jalankan dengan `--config profil.json`. Jendela preview menampilkan angka mentah (`ext i/m/r/p`, `pinch=`, `pinchM=`) untuk membantu tuning.
+
+| Parameter | Default | Efek |
+|---|:-:|---|
+| `engage_hold_s` | 0,5 | Lama telapak terbuka ditahan untuk masuk mode |
+| `exit_hold_s` | 0,5 | Lama kepalan ditahan untuk keluar mode |
+| `mode_lost_s` | 1,0 | Tangan hilang selama ini → keluar mode |
+| `pinch_on` / `pinch_off` | 0,28 / 0,42 | Ambang masuk / keluar pinch (hysteresis) |
+| `pinch_middle_min_ratio` | 0,9 | Jari tengah harus cukup terulur agar dihitung klik kanan |
+| `drag_hold_s` | 0,35 | Lama pinch ditahan sebelum kursor ikut bergerak (drag) |
+| `post_click_lock_s` | 0,4 | Kunci kursor setelah klik agar double-click tidak meleset |
+| `one_euro_min_cutoff` | 1,0 | Naik = lebih responsif, lebih bergetar |
+| `one_euro_beta` | 0,02 | Naik = lag saat gerak cepat berkurang |
+| `scroll_deadzone` / `scroll_gain` / `scroll_max_rate` | 0,04 / 120 / 30 | Zona mati, penguatan, dan batas kecepatan scroll |
+| `scroll_invert` | `false` | Balik arah scroll |
+| `active_region` | (0,2 · 0,15 · 0,8 · 0,75) | Area frame yang dipetakan ke seluruh layar |
+| `min_confidence` | 0,8 | Keyakinan minimum sebuah label gestur |
+| `freeze_hold_s` | 2,0 | Lama shaka ditahan untuk freeze |
+
+Urutan tuning yang disarankan: (1) pastikan label benar di `--dry-run`, (2) atur masuk/keluar mode, (3) atur pinch dan drag, (4) atur kehalusan kursor, (5) atur scroll, (6) baca log latensi.
+
+---
+
+## Struktur proyek
+
+```text
+Air-Gesture/
+├── gesture_core/
+│   ├── __main__.py          # titik masuk CLI
+│   ├── pipeline.py          # menyambung 3 thread + eksekusi aksi
+│   ├── capture.py           # thread 1: kamera
+│   ├── inference.py         # thread 2: MediaPipe HandLandmarker
+│   ├── classifier.py        # landmark → label gestur
+│   ├── state_machine.py     # label → ActionCommand (mode kursor)
+│   ├── cursor_mapper.py     # posisi tangan → piksel layar
+│   ├── one_euro.py          # filter penghalus
+│   ├── config.py            # semua ambang batas
+│   ├── types.py             # kontrak data (LandmarkFrame, GestureEvent, ActionCommand)
+│   ├── queues.py            # antrean "yang terbaru menang"
+│   ├── metrics.py           # latensi p50 / p95 / p99
+│   ├── debug_view.py        # jendela preview
+│   ├── selfcheck.py         # verifikasi instalasi
+│   └── backends/
+│       ├── __init__.py      # InputBackend + DryRunBackend
+│       └── windows.py       # injeksi input Windows (ctypes)
+├── tests/                   # tes otomatis tanpa kamera
+├── scripts/download_model.py
+├── packaging/               # launcher dan petunjuk untuk build .exe
+├── .github/workflows/       # build Windows + peta kode otomatis
+├── setup.bat · jalankan.bat · jalankan-dryrun.bat · cek-instalasi.bat
+└── requirements.txt
 ```
 
-1. Buka tab **Actions** → run **Build Windows** (±5–10 menit).
-2. Unduh artifact **GestureInput-windows-x64**, ekstrak, klik dua kali `GestureInput-DryRun.bat`.
-3. Rilis permanen: `git tag v0.1.0 && git push origin v0.1.0` → zip otomatis muncul di halaman **Releases**.
+Peta kode otomatis (komunitas dan hubungan antarmodul) dibuat oleh workflow `graph.yml` di [`graphify-out/GRAPH_REPORT.md`](graphify-out/GRAPH_REPORT.md).
 
-Build manual: Actions → Build Windows → *Run workflow*. Artifact `requirements-lock` berisi versi persis dependensi yang dipakai (untuk di-pin nanti).
-Repo privat memakai kuota menit Actions (runner Windows dihitung lebih mahal); repo publik gratis.
+---
 
-## Jalankan dari kode sumber, semua dalam satu folder (tanpa .exe)
+## Keputusan desain
 
-Cocok bila Smart App Control memblokir exe/DLL hasil bundle. Butuh Python 3.10–3.12 yang sudah terpasang.
+1. **Mode kursor** mencegah false trigger saat tangan sekadar melintas: gestur hanya bekerja setelah telapak terbuka ditahan, dan kepalan ditahan keluar dari mode.
+2. **Satu gestur untuk klik, double-click, dan drag.** Tombol kiri turun saat pinch dan naik saat dilepas, persis seperti touchpad. Double-click dibentuk oleh Windows dari dua pinch cepat.
+3. **Freeze memakai shaka**, bukan telapak tertutup: telapak tertutup mirip kepalan, dan kepalan sudah dipakai untuk keluar mode.
+4. **Titik kursor = pusat telapak**, bukan pergelangan atau ujung jari: lebih stabil saat pinch.
+5. **One Euro Filter di ruang piksel**, agar `beta` dan `min_cutoff` bermakna secara fisik.
+6. **Scroll rate control**, bukan berbasis delta, sehingga tidak ada masalah "gerakan balik" saat tangan kembali ke posisi awal.
+7. **Output mouse via ctypes murni**; `pynput` hanya dipakai untuk hotkey global.
+8. **Tombol tidak boleh nyangkut**: setiap jalur keluar (pinch hilang, tangan hilang, freeze, keluar mode, program ditutup) melepas tombol yang sedang tertekan.
 
-1. Ekstrak proyek ke satu folder (mis. `D:\GestureInput`). Bila dari zip unduhan: klik kanan zip → Properties → **Unblock** sebelum ekstrak.
-2. Klik dua kali **`setup.bat`** (sekali saja): membuat `.venv`, memasang library, mengunduh model, lalu menjalankan cek instalasi.
-3. Sehari-hari: **`jalankan-dryrun.bat`** (uji, mouse tidak disentuh) atau **`jalankan.bat`** (mouse sungguhan). `cek-instalasi.bat` untuk diagnosis.
+---
 
-Isi folder yang dibuat setup: `.venv` (library; kira-kira beberapa ratus MB), `models` (model tangan), `.cache` (cache pip/matplotlib/pyc).
-**Menghapus folder = menghapus semuanya.** Di luar folder hanya Python itu sendiri dan file sementara Windows (TEMP).
-Update kode: timpa file proyek lalu klik `setup.bat` lagi (cepat; hanya menambah yang kurang).
+## Batasan pengukuran latensi
 
-## Urutan validasi (sesuai PRD §13)
+Metrik `frame_total` dan `pinch->click` dihitung sejak `cap.read()` kembali. **Latensi sensor kamera dan driver USB (sering 30–80 ms) serta latensi tampilan layar tidak ikut terukur.** Untuk mengukur latensi end-to-end yang sebenarnya, rekam tangan dan layar sekaligus dengan kamera eksternal (mis. video 240 fps dari ponsel). Log p50/p95/p99 dicetak setiap 100 frame.
 
-1. `--dry-run`: lihat skeleton; pastikan label `open_palm / pinch / pinch_middle / two_finger / fist / shaka` benar. Perhatikan baris `ext i/m/r/p`, `pinch=` dan `pinchM=` — itu angka yang perlu di-tuning.
-2. Mode kursor: apakah masuk/keluar terasa wajar? Atur `engage_hold_s`, `exit_hold_s`, `mode_lost_s`.
-3. Pinch: apakah klik/drag meleset? Atur `pinch_on/pinch_off`, `drag_hold_s`, `post_click_lock_s`. Klik kanan salah baca? Atur `pinch_middle_min_ratio`.
-4. Kehalusan kursor: atur `one_euro_min_cutoff` (naik = lebih responsif, lebih jitter) dan `one_euro_beta` (naik = lag cepat berkurang).
-5. Scroll dua jari: atur `scroll_deadzone`, `scroll_gain`, `scroll_invert`.
-6. Baca log latensi p50/p95/p99 setiap 100 frame.
+---
 
-Override konfigurasi: buat JSON berisi kunci dari `gesture_core/config.py`, lalu `--config profil.json`.
+## Status pengujian
 
-## Keputusan desain yang menyimpang / memperjelas PRD
+- **Otomatis (58 tes, tanpa kamera):** One Euro Filter, classifier dengan landmark sintetis, state machine (mode kursor, klik, drag, klik kanan, scroll, freeze, pelepasan tombol), pemetaan kursor, dan pipeline end-to-end dengan backend dry-run.
+- **Manual:** kamera, MediaPipe, dan klasifikasi gestur sudah dicoba di laptop Windows dalam mode dry-run. Injeksi mouse sungguhan untuk tombol turun/naik, drag, dan klik kanan masih perlu diverifikasi di perangkat nyata.
+- Semua ambang klasifikasi adalah nilai awal dan perlu disesuaikan dengan tangan dan kamera masing-masing.
 
-1. **Freeze = gestur shaka**, bukan "telapak tertutup": telapak tertutup ≈ kepalan, dan keluar-mode/drag (≤ 0,5 dtk) selalu terpicu lebih dulu dari freeze (2 dtk).
-2. **Mode kursor**: gestur hanya bekerja setelah telapak terbuka ditahan; kepalan ditahan keluar dari mode. Menghindari false trigger saat tangan hanya melintas (PRD §12).
-3. **Drag = pinch ditahan**, bukan kepalan (PRD FR-05): tombol kiri turun saat pinch dan naik saat dilepas, sehingga klik, double-click, dan drag memakai satu gestur seperti touchpad. Kepalan dipakai untuk keluar mode.
-4. **Klik kanan = pinch ibu jari + jari tengah** (tambahan; PRD belum memilikinya).
-5. **Titik kursor = pusat telapak**, bukan pergelangan: lebih stabil saat pinch. Kursor ditahan begitu pinch mulai terbentuk, supaya klik tidak menggeser target; kursor baru mengikuti tangan bila pinch ditahan (drag).
-6. **One Euro Filter diterapkan di piksel layar**, bukan koordinat ternormalisasi. `beta=0.02` dari PRD hanya bermakna pada satuan piksel/detik.
-7. **Double-click dihasilkan OS** dari dua pinch cepat; kursor dikunci 0,4 dtk setelah klik (bukan drag) agar tidak melampaui toleransi ~4 px Windows.
-8. **Scroll = rate control**: kecepatan sebanding offset vertikal dari titik awal pose (tangan naik = scroll naik, tahan = terus scroll, kembali ke tengah = berhenti). Perlu divalidasi dalam uji pengguna.
-9. **Output mouse via ctypes murni** (`SetCursorPos`, `mouse_event`); `pynput` hanya untuk hotkey global. `SetProcessDPIAware()` dipanggil agar koordinat tidak meleset di layar DPI tinggi. Backend melepas tombol yang masih tertekan saat ditutup.
-10. `two_finger` dibaca sebagai pose + gerak oleh state machine; classifier ML belum diperlukan di Fase 0. `num_hands=1`.
-11. Pipeline memiliki 3 thread dengan buffer tunggal; control loop berjalan di thread utama (bersama preview OpenCV).
+---
 
-## Batasan pengukuran latensi (penting)
+## Rencana
 
-Metrik `frame_total` dan `pinch->click` dihitung dari saat `cap.read()` kembali. **Latensi sensor kamera + driver USB (sering 30–80 ms) dan latensi tampilan layar tidak terukur.** Untuk target p95 < 120 ms yang sebenarnya, ukur end-to-end dengan kamera eksternal (mis. video 240 fps dari ponsel yang merekam tangan dan layar sekaligus). `pinch->click` kini dihitung sampai tombol turun, dan sudah memasukkan penundaan konfirmasi `pinch_confirm_frames`.
-
-## Status verifikasi
-
-- Teruji otomatis (58 tes, tanpa kamera): One Euro Filter, classifier (landmark sintetis), state machine (mode kursor, klik, drag, klik kanan, scroll, freeze, pelepasan tombol), pemetaan kursor, pipeline end-to-end dengan backend dry-run.
-- **Belum teruji pada perangkat nyata:** capture kamera, callback MediaPipe `LIVE_STREAM`, injeksi mouse Windows (termasuk tombol turun/naik dan klik kanan), hotkey. Semua ambang batas klasifikasi (`ext_ratio`, `pinch_on`, `pinch_middle_min_ratio`, dst.) adalah tebakan awal dan perlu di-tuning dengan tangan nyata.
+- Zoom dengan pinch dua tangan (`Ctrl` + scroll)
+- Overlay status (system tray dan indikator gestur)
+- Penjaga input fisik: output gestur dijeda saat mouse atau keyboard asli dipakai
+- Kalibrasi gestur per pengguna
+- Antarmuka pengaturan
+- Dukungan multi-monitor dan macOS
