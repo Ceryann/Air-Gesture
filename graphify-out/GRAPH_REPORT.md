@@ -1,16 +1,16 @@
 # Graph Report - Air-Gesture  (2026-11-29)
 
 ## Corpus Check
-- 27 files · ~8,815 words
+- 27 files · ~9,894 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 235 nodes · 533 edges · 16 communities (10 shown, 6 thin omitted)
-- Extraction: 78% EXTRACTED · 22% INFERRED · 0% AMBIGUOUS · INFERRED: 115 edges (avg confidence: 0.64)
+- 250 nodes · 548 edges · 16 communities (10 shown, 6 thin omitted)
+- Extraction: 79% EXTRACTED · 21% INFERRED · 0% AMBIGUOUS · INFERRED: 115 edges (avg confidence: 0.64)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `26c857ca`
+- Built from commit: `46abee58`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -62,51 +62,51 @@ Cohesion: 0.19
 Nodes (5): Driver, LeftButtonTests, ModeTests, Menyuapi state machine pada 30 fps dan mengumpulkan perintah., Masuk mode kursor: telapak terbuka ditahan > engage_hold_s.
 
 ### Community 1 - "Community 1"
-Cohesion: 0.1
-Nodes (16): CapturedFrame, CaptureThread, Thread 1: capture kamera. Frame di-flip (cermin) dan ditaruh di buffer tunggal., draw(), Jendela preview debug: skeleton tangan, region aktif, label & rasio untuk tuning, InferenceThread, Thread 2: MediaPipe HandLandmarker (LIVE_STREAM + detect_async)., Pipeline (+8 more)
+Cohesion: 0.08
+Nodes (11): ABC, DryRunBackend, get_backend(), InputBackend, Abstraksi injeksi input OS (PRD §10.7). Port macOS = implementasi InputBackend b, Tidak menyentuh OS: hanya mencatat. Aman untuk uji pertama & untuk non-Windows., Backend Windows murni ctypes (tanpa pynput untuk output -> latensi rendah, depen, WindowsBackend (+3 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.08
-Nodes (12): ABC, DryRunBackend, get_backend(), InputBackend, Abstraksi injeksi input OS (PRD §10.7). Port macOS = implementasi InputBackend b, Tidak menyentuh OS: hanya mencatat. Aman untuk uji pertama & untuk non-Windows., Backend Windows murni ctypes (tanpa pynput untuk output -> latensi rendah, depen, WindowsBackend (+4 more)
+Cohesion: 0.12
+Nodes (13): CapturedFrame, CaptureThread, Thread 1: capture kamera. Frame di-flip (cermin) dan ditaruh di buffer tunggal., InferenceThread, Thread 2: MediaPipe HandLandmarker (LIVE_STREAM + detect_async)., Pipeline, put_latest(), Antrean 'latest wins' (PRD §9.2: buffer tunggal, frame lama dibuang). (+5 more)
 
 ### Community 3 - "Community 3"
+Cohesion: 0.07
+Nodes (26): 1. Klasifikasi gestur (tanpa machine learning), 2. State machine: mode kursor, 3. Dari tangan ke kursor, 4. Injeksi input, 🖐️ AirControl — GestureInput, Alur data, Bagaimana sistem bekerja, Batasan pengukuran latensi (+18 more)
+
+### Community 4 - "Community 4"
 Cohesion: 0.17
 Nodes (6): HeuristicClassifier, GestureEvent, ev(), make_hand(), Generator landmark tangan sintetis (tangan menghadap kamera, jari ke atas, y ke, ClassifierTests
 
-### Community 4 - "Community 4"
+### Community 5 - "Community 5"
+Cohesion: 0.11
+Nodes (12): Klasifikasi gestur statis berbasis heuristik geometri landmark (tanpa ML).  Semu, Konfigurasi. Semua ambang batas di sini perlu di-tuning dengan kamera/tangan nya, Folder proyek saat dev; sys._MEIPASS saat dibundel PyInstaller (model ikut di sa, _resource_root(), Peta koordinat tangan (ternormalisasi) -> piksel layar, lalu One Euro Filter di, draw(), Jendela preview debug: skeleton tangan, region aktif, label & rasio untuk tuning, main() (+4 more)
+
+### Community 6 - "Community 6"
 Cohesion: 0.25
 Nodes (6): _engaged_state_for(), GestureStateMachine, _ms(), Rate control: kecepatan scroll sebanding offset vertikal dari titik awal pose du, Aman dipanggil dari thread lain (mis. hotkey)., ActionCommand
 
-### Community 5 - "Community 5"
+### Community 7 - "Community 7"
 Cohesion: 0.19
 Nodes (8): Config, CursorMapper, State, ConfigTests, CursorMapperTests, FreezeTests, RightClickTests, ScrollTests
 
-### Community 6 - "Community 6"
-Cohesion: 0.14
-Nodes (8): Klasifikasi gestur statis berbasis heuristik geometri landmark (tanpa ML).  Semu, Konfigurasi. Semua ambang batas di sini perlu di-tuning dengan kamera/tangan nya, Folder proyek saat dev; sys._MEIPASS saat dibundel PyInstaller (model ikut di sa, _resource_root(), Peta koordinat tangan (ternormalisasi) -> piksel layar, lalu One Euro Filter di, Titik masuk:  python -m gesture_core [--dry-run] [--no-preview] [--config profil, Wiring tiga thread (PRD §9.2): capture -> inference -> control loop (thread utam, State machine gestur -> perintah abstrak (ActionCommand).  Semua waktu `t` adala
-
-### Community 7 - "Community 7"
+### Community 8 - "Community 8"
 Cohesion: 0.21
 Nodes (4): _alpha(), OneEuroFilter, One Euro Filter (Casiez et al., 2012). Waktu dalam detik., OneEuroTests
 
-### Community 8 - "Community 8"
-Cohesion: 0.17
-Nodes (11): Batasan pengukuran latensi (penting), Build tanpa install apa pun (GitHub Actions), Cara kerja: "mode kursor" (seperti touchpad), code:bat (python -m venv .venv && .venv\Scripts\activate), code:bash (git init && git add . && git commit -m "GestureInput Fase 0"), GestureInput — Fase 0 (Proof of Concept), Jalankan dari kode sumber, semua dalam satu folder (tanpa .exe), Keputusan desain yang menyimpang / memperjelas PRD (+3 more)
-
 ## Knowledge Gaps
-- **37 isolated node(s):** `Titik masuk untuk PyInstaller (setara `python -m gesture_core`).`, `GestureInput (AirControl) - Fase 0 proof of concept.`, `Titik masuk:  python -m gesture_core [--dry-run] [--no-preview] [--config profil`, `Klasifikasi gestur statis berbasis heuristik geometri landmark (tanpa ML).  Semu`, `Kontrak antarmuka inti (PRD §15) + field tambahan untuk latensi/debug.` (+32 more)
+- **46 isolated node(s):** `Titik masuk untuk PyInstaller (setara `python -m gesture_core`).`, `GestureInput (AirControl) - Fase 0 proof of concept.`, `Titik masuk:  python -m gesture_core [--dry-run] [--no-preview] [--config profil`, `Klasifikasi gestur statis berbasis heuristik geometri landmark (tanpa ML).  Semu`, `Kontrak antarmuka inti (PRD §15) + field tambahan untuk latensi/debug.` (+41 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Config` connect `Community 5` to `Community 0`, `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 6`?**
-  _High betweenness centrality (0.358) - this node is a cross-community bridge._
-- **Why does `DryRunBackend` connect `Community 2` to `Community 1`?**
-  _High betweenness centrality (0.162) - this node is a cross-community bridge._
-- **Why does `GestureStateMachine` connect `Community 4` to `Community 0`, `Community 1`, `Community 3`, `Community 5`, `Community 6`, `Community 9`?**
-  _High betweenness centrality (0.147) - this node is a cross-community bridge._
+- **Why does `Config` connect `Community 7` to `Community 0`, `Community 2`, `Community 4`, `Community 5`, `Community 6`?**
+  _High betweenness centrality (0.316) - this node is a cross-community bridge._
+- **Why does `DryRunBackend` connect `Community 1` to `Community 2`?**
+  _High betweenness centrality (0.143) - this node is a cross-community bridge._
+- **Why does `GestureStateMachine` connect `Community 6` to `Community 0`, `Community 2`, `Community 4`, `Community 5`, `Community 7`, `Community 9`?**
+  _High betweenness centrality (0.130) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `Driver` (e.g. with `Config` and `CursorMapper`) actually correct?**
   _`Driver` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 12 inferred relationships involving `GestureStateMachine` (e.g. with `Config` and `ActionCommand`) actually correct?**
