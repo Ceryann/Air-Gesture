@@ -8,23 +8,32 @@ from gesture_core.types import LandmarkFrame
 from tests.synth import make_hand
 
 
+def n(be, kind, *rest):
+    return sum(1 for c in be.calls if c[0] == kind and c[1:] == rest)
+
+
 class PipelineSmoke(unittest.TestCase):
-    def feed(self, p, hand, n, t0):
-        for i in range(n):
+    def feed(self, p, hand, k, t0):
+        for i in range(k):
             t = t0 + i / 30
             hands = [hand] if hand is not None else []
             p.process(LandmarkFrame(int(t * 1000), hands, ["Right"] * len(hands), t_capture=t, t_landmarks=t))
-        return t0 + n / 30
+        return t0 + k / 30
 
-    def test_cursor_click_scroll_freeze(self):
+    def test_full_flow(self):
         be = DryRunBackend((1920, 1080))
         p = Pipeline(Config(preview=False), be)
         t = 100.0
-        t = self.feed(p, make_hand(dx=0.0), 8, t)                       # telapak: kursor
-        moves = [c for c in be.calls if c[0] == "move"]
-        self.assertTrue(moves)
-        t = self.feed(p, make_hand(pinch=True), 8, t)                   # pinch: satu klik
-        self.assertEqual(sum(c[0] == "click" for c in be.calls), 1)
+        t = self.feed(p, make_hand(), 8, t)                             # telapak singkat: belum masuk mode
+        self.assertFalse([c for c in be.calls if c[0] == "move"])
+        t = self.feed(p, make_hand(), 20, t)                            # tahan: masuk mode, kursor bergerak
+        self.assertTrue([c for c in be.calls if c[0] == "move"])
+        t = self.feed(p, make_hand(pinch=True), 8, t)                   # pinch: tombol kiri turun
+        self.assertEqual((n(be, "down", "left"), n(be, "up", "left")), (1, 0))
+        t = self.feed(p, make_hand(), 20, t)                            # lepas: tombol naik
+        self.assertEqual((n(be, "down", "left"), n(be, "up", "left")), (1, 1))
+        t = self.feed(p, make_hand(pinch_middle=True), 8, t)            # klik kanan sekali
+        self.assertEqual(n(be, "click", "right"), 1)
         t = self.feed(p, make_hand(), 20, t)
         # dua jari, lalu angkat 0.12 tinggi frame -> scroll positif
         t = self.feed(p, make_hand(True, True, False, False, thumb=False), 8, t)
@@ -37,6 +46,15 @@ class PipelineSmoke(unittest.TestCase):
         n1 = len(be.calls)
         self.feed(p, make_hand(), 30, t)
         self.assertEqual(len(be.calls), n1)                             # frozen: tidak ada output
+
+    def test_fist_exit_then_gestures_ignored(self):
+        be = DryRunBackend()
+        p = Pipeline(Config(preview=False), be)
+        t = self.feed(p, make_hand(), 20, 0.0)
+        t = self.feed(p, make_hand(False, False, False, False, thumb=False), 25, t)   # kepalan: keluar mode
+        n0 = len(be.calls)
+        self.feed(p, make_hand(pinch=True), 15, t)
+        self.assertEqual(len(be.calls), n0)
 
     def test_latency_stats_collected(self):
         p = Pipeline(Config(preview=False), DryRunBackend())

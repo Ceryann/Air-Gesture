@@ -14,10 +14,16 @@ class InputBackend(ABC):
     @abstractmethod
     def move(self, x: int, y: int) -> None: ...
     @abstractmethod
-    def click(self, button: str = "left") -> None: ...
+    def button(self, button: str, down: bool) -> None:
+        """Tekan (down=True) atau lepas (down=False) tombol 'left' / 'right'."""
     @abstractmethod
     def scroll(self, notches: float) -> None:
         """notches > 0 = scroll naik. 1.0 = satu 'klik' roda mouse."""
+
+    def click(self, button: str = "left") -> None:
+        self.button(button, True)
+        self.button(button, False)
+
     def close(self) -> None:
         pass
 
@@ -31,6 +37,8 @@ class DryRunBackend(InputBackend):
 
     def screen_size(self): return self._size
     def move(self, x, y): self.calls.append(("move", x, y))
+    def button(self, button, down):
+        self.calls.append(("down" if down else "up", button))
     def click(self, button="left"):
         self.calls.append(("click", button)); log.info("[dry-run] CLICK %s", button)
     def scroll(self, notches):

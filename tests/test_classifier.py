@@ -2,7 +2,7 @@ import unittest
 
 from gesture_core.classifier import HeuristicClassifier
 from gesture_core.config import Config
-from gesture_core.types import FIST, OPEN_PALM, PINCH, SHAKA, TWO_FINGER
+from gesture_core.types import FIST, OPEN_PALM, PINCH, PINCH_MIDDLE, SHAKA, TWO_FINGER
 from tests.synth import make_hand
 
 
@@ -22,8 +22,28 @@ class ClassifierTests(unittest.TestCase):
     def test_pinch(self):
         self.assertEqual(self.lab(make_hand(pinch=True)), PINCH)
 
+    def test_pinch_middle(self):
+        self.assertEqual(self.lab(make_hand(pinch_middle=True)), PINCH_MIDDLE)
+
+    def test_pinch_middle_is_not_index_pinch_and_vice_versa(self):
+        self.assertNotEqual(self.lab(make_hand(pinch_middle=True)), PINCH)
+        self.assertNotEqual(self.lab(make_hand(pinch=True)), PINCH_MIDDLE)
+
+    def test_nearest_fingertip_wins_when_both_close(self):
+        h = make_hand()
+        # ibu jari tepat di antara ujung telunjuk (0.44) dan tengah (0.50), sedikit lebih dekat ke tengah
+        h.points[4] = (0.48, 0.45, 0)
+        self.assertEqual(self.lab(h), PINCH_MIDDLE)
+        h.points[4] = (0.46, 0.45, 0)
+        self.c = HeuristicClassifier(Config())
+        self.assertEqual(self.lab(h), PINCH)
+
     def test_fist_is_not_pinch(self):
         self.assertEqual(self.lab(make_hand(False, False, False, False, thumb=False)), FIST)
+
+    def test_fist_is_not_pinch_middle(self):
+        # pada kepalan ibu jari dekat jari tengah yang tertekuk: tidak boleh jadi klik kanan
+        self.assertNotEqual(self.lab(make_hand(False, False, False, False, thumb=False)), PINCH_MIDDLE)
 
     def test_two_finger(self):
         self.assertEqual(self.lab(make_hand(True, True, False, False, thumb=False)), TWO_FINGER)

@@ -1,8 +1,11 @@
 """Backend Windows murni ctypes (tanpa pynput untuk output -> latensi rendah, dependensi sedikit).
 
-SetCursorPos untuk gerak kursor, mouse_event untuk klik/scroll. mouse_event secara resmi
+SetCursorPos untuk gerak kursor, mouse_event untuk tombol/scroll. mouse_event secara resmi
 'superseded' oleh SendInput namun masih didukung penuh; cukup untuk PoC. Ganti ke SendInput
 di Fase 1 bila butuh integritas lebih (mis. UIPI / aplikasi elevated).
+
+Tombol yang sedang tertekan dicatat dan dilepas otomatis di close() (mis. keluar lewat
+hotkey saat drag), supaya tombol mouse tidak pernah "nyangkut".
 """
 from __future__ import annotations
 
@@ -14,6 +17,10 @@ from . import InputBackend
 _user32 = ctypes.windll.user32
 _LEFTDOWN, _LEFTUP, _RIGHTDOWN, _RIGHTUP, _WHEEL = 0x0002, 0x0004, 0x0008, 0x0010, 0x0800
 _WHEEL_DELTA = 120
+_FLAGS = {
+    ("left", True): _LEFTDOWN, ("left", False): _LEFTUP,
+    ("right", True): _RIGHTDOWN, ("right", False): _RIGHTUP,
+}
 
 
 class WindowsBackend(InputBackend):
@@ -25,6 +32,7 @@ class WindowsBackend(InputBackend):
             pass
         self._w = _user32.GetSystemMetrics(0)  # monitor utama saja (MVP)
         self._h = _user32.GetSystemMetrics(1)
+        self._held: set[str] = set()
         _user32.mouse_event.argtypes = [
             wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, ctypes.c_size_t]
         _user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
@@ -35,12 +43,19 @@ class WindowsBackend(InputBackend):
     def move(self, x: int, y: int) -> None:
         _user32.SetCursorPos(max(0, min(int(x), self._w - 1)), max(0, min(int(y), self._h - 1)))
 
-    def click(self, button: str = "left") -> None:
-        down, up = (_LEFTDOWN, _LEFTUP) if button == "left" else (_RIGHTDOWN, _RIGHTUP)
-        _user32.mouse_event(down, 0, 0, 0, 0)
-        _user32.mouse_event(up, 0, 0, 0, 0)
+    def button(self, button: str, down: bool) -> None:
+        flag = _FLAGS[(button, down)]  # KeyError bila tombol tidak dikenal (bug pemanggil)
+        _user32.mouse_event(flag, 0, 0, 0, 0)
+        if down:
+            self._held.add(button)
+        else:
+            self._held.discard(button)
 
     def scroll(self, notches: float) -> None:
         delta = int(round(notches * _WHEEL_DELTA))  # roda resolusi-tinggi: delta < 120 diperbolehkan
         if delta:
             _user32.mouse_event(_WHEEL, 0, 0, delta & 0xFFFFFFFF, 0)
+
+    def close(self) -> None:
+        for b in list(self._held):
+            self.button(b, False)

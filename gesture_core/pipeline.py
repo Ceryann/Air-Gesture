@@ -48,7 +48,7 @@ class Pipeline:
         self.stats.record("execute", (t3 - t2) * 1000)
         self.stats.record("frame_total", total_ms)
         for c in cmds:
-            if c.action == "click":  # latensi dari frame PERTAMA pinch (termasuk debounce)
+            if c.action in ("click", "mouse_down"):  # latensi dari frame PERTAMA pinch (termasuk debounce)
                 self.stats.record("pinch->click", (t3 - c.params["t_origin"]) * 1000)
         self.stats.tick()
         return total_ms
@@ -60,11 +60,19 @@ class Pipeline:
                 self.backend.move(*self.mapper.map(p["x"], p["y"], p["t"]))
             elif a == "reset_smoothing":
                 self.mapper.reset()
+            elif a == "mouse_down":
+                self.backend.button(p["button"], True)
+                log.info("MOUSE DOWN %s", p["button"])
+            elif a == "mouse_up":
+                self.backend.button(p["button"], False)
+                log.info("MOUSE UP %s", p["button"])
             elif a == "click":
                 self.backend.click(p["button"])
-                log.info("CLICK")
+                log.info("CLICK %s", p["button"])
             elif a == "scroll":
                 self.backend.scroll(p["notches"])
+            elif a == "mode":
+                log.info("MODE KURSOR %s", "AKTIF" if p["on"] else "nonaktif (gestur diabaikan)")
             elif a == "freeze":
                 log.warning("FREEZE %s", "AKTIF (input gestur dihentikan)" if p["on"] else "dilepas")
 
@@ -79,7 +87,8 @@ class Pipeline:
         hotkeys = self._start_hotkeys()
         cap.start()
         inf.start()
-        log.info("Berjalan. Freeze: %s | Keluar: %s%s", self.cfg.hotkey_freeze, self.cfg.hotkey_quit,
+        log.info("Berjalan. Masuk mode kursor: tahan telapak terbuka %.1f dtk. Freeze: %s | Keluar: %s%s",
+                 self.cfg.engage_hold_s, self.cfg.hotkey_freeze, self.cfg.hotkey_quit,
                  " | q/ESC di jendela preview" if self.cfg.preview else " | Ctrl+C")
         try:
             while not self.stop.is_set():
@@ -102,7 +111,7 @@ class Pipeline:
                 hotkeys.stop()
             cap.join(timeout=1.0)
             inf.join(timeout=1.0)
-            self.backend.close()
+            self.backend.close()  # melepas tombol mouse yang masih tertekan
             if self.cfg.preview:
                 import cv2
                 cv2.destroyAllWindows()

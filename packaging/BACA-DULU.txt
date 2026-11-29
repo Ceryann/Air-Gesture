@@ -11,9 +11,15 @@ PENGAMAN
   q / ESC di jendela preview : keluar     Ctrl+C di jendela hitam : keluar
   Gestur freeze: ibu jari + kelingking (shaka), tahan 2 detik.
 
-GESTUR
-  Telapak terbuka = gerak kursor | Pinch = klik | Pinch 2x cepat = double-click
-  Dua jari naik/turun = scroll
+GESTUR  (semua gestur diabaikan sampai kamu masuk "mode kursor")
+  Masuk mode   : telapak terbuka, tahan 0,5 detik
+  Keluar mode  : kepalan, tahan 0,5 detik (atau tangan hilang > 1 detik)
+  Di dalam mode:
+    Telapak terbuka                  = gerak kursor
+    Pinch ibu jari + telunjuk        = klik kiri (2x cepat = double-click)
+    Pinch ditahan lalu gerakkan      = drag
+    Pinch ibu jari + jari tengah     = klik kanan
+    Dua jari naik/turun              = scroll
 
 MASALAH UMUM
   - Windows SmartScreen / antivirus memperingatkan: aplikasi ini belum ditandatangani.

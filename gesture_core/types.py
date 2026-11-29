@@ -8,9 +8,10 @@ import numpy as np
 
 # Label gestur
 OPEN_PALM = "open_palm"
-PINCH = "pinch"
+PINCH = "pinch"                  # ibu jari + telunjuk: klik kiri / drag
+PINCH_MIDDLE = "pinch_middle"    # ibu jari + jari tengah: klik kanan
 TWO_FINGER = "two_finger"
-FIST = "fist"
+FIST = "fist"                    # keluar dari mode kursor (ditahan)
 SHAKA = "shaka"  # ibu jari + kelingking: gestur freeze (menggantikan "telapak tertutup")
 NONE = "none"
 

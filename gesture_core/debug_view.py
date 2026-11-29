@@ -23,16 +23,18 @@ def draw(lf: LandmarkFrame, event: GestureEvent | None, state: str, stable: str,
         for p in px:
             cv2.circle(img, p, 3, (0, 0, 255), -1)
     frozen = state == "FROZEN"
-    lines = [f"STATE: {state}", f"stable: {stable}  | {total_ms:5.1f} ms"]
+    idle = state == "IDLE"
+    lines = [f"STATE: {state}" + ("  (tahan telapak terbuka utk masuk mode)" if idle else ""),
+             f"stable: {stable}  | {total_ms:5.1f} ms"]
     if event is not None:
         md = event.metadata
         fr = md["finger_ratios"]
         lines += [f"raw: {md['raw_label']} -> {event.label} ({event.confidence:.2f})",
-                  f"pinch={md['pinch_ratio']:.2f}  thumb={md['thumb_ratio']:.2f}",
+                  f"pinch={md['pinch_ratio']:.2f}  pinchM={md['pinch_mid_ratio']:.2f}  thumb={md['thumb_ratio']:.2f}",
                   "ext i/m/r/p: " + " ".join(f"{fr[k]:.2f}" for k in ("index", "middle", "ring", "pinky"))]
+    color = (0, 0, 255) if frozen else ((0, 200, 255) if idle else (0, 255, 0))
     for i, text in enumerate(lines):
-        cv2.putText(img, text, (8, 20 + 18 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
-                    (0, 0, 255) if frozen else (0, 255, 0), 1, cv2.LINE_AA)
+        cv2.putText(img, text, (8, 20 + 18 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
     if frozen:
         cv2.putText(img, "FROZEN", (w // 2 - 70, h - 20), cv2.FONT_HERSHEY_SIMPLEX, 1.0,
                     (0, 0, 255), 2, cv2.LINE_AA)
