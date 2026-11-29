@@ -59,8 +59,8 @@ jobs:
       - name: Build with PyInstaller
         shell: bash
         run: |
-          pyinstaller run_gestureinput.py \
-            --name GestureInput --onedir --console --noconfirm --clean \
+          pyinstaller run_aerotouch.py \
+            --name AeroTouch --onedir --console --noconfirm --clean \
             --add-data "models/hand_landmarker.task;models" \
             --collect-all mediapipe \
             --hidden-import mediapipe.tasks.c \
@@ -71,18 +71,18 @@ jobs:
       - name: Self-check the built exe
         shell: bash
         run: |
-          ./dist/GestureInput/GestureInput.exe --print-config > /dev/null
-          ./dist/GestureInput/GestureInput.exe --selfcheck
+          ./dist/AeroTouch/AeroTouch.exe --print-config > /dev/null
+          ./dist/AeroTouch/AeroTouch.exe --selfcheck
 
       - name: Add launchers and instructions
         shell: pwsh
-        run: Copy-Item packaging\* dist\GestureInput\
+        run: Copy-Item packaging\* dist\AeroTouch\
 
       - name: Upload portable folder
         uses: actions/upload-artifact@v7
         with:
-          name: GestureInput-windows-x64
-          path: dist/GestureInput
+          name: AeroTouch-windows-x64
+          path: dist/AeroTouch
           retention-days: 30
 
       - name: Upload dependency versions (for pinning)
@@ -95,14 +95,14 @@ jobs:
       - name: Zip for release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
-        run: Compress-Archive -Path dist\GestureInput -DestinationPath GestureInput-windows-x64.zip
+        run: Compress-Archive -Path dist\AeroTouch -DestinationPath AeroTouch-windows-x64.zip
 
       - name: Upload release zip
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v7
         with:
           name: release-zip
-          path: GestureInput-windows-x64.zip
+          path: AeroTouch-windows-x64.zip
 
   release:
     name: Publish GitHub Release
@@ -117,5 +117,5 @@ jobs:
           name: release-zip
       - uses: softprops/action-gh-release@v3
         with:
-          files: GestureInput-windows-x64.zip
+          files: AeroTouch-windows-x64.zip
           generate_release_notes: true
