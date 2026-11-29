@@ -1,16 +1,16 @@
 # Graph Report - Air-Gesture  (2026-11-29)
 
 ## Corpus Check
-- 28 files · ~9,912 words
+- 27 files · ~9,895 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 252 nodes · 549 edges · 17 communities (10 shown, 7 thin omitted)
+- 250 nodes · 548 edges · 17 communities (10 shown, 7 thin omitted)
 - Extraction: 79% EXTRACTED · 21% INFERRED · 0% AMBIGUOUS · INFERRED: 115 edges (avg confidence: 0.64)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ae00e120`
+- Built from commit: `2dd9d189`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -45,6 +45,8 @@
 10. `ModeTests` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `ConfigTests` --uses--> `Config`  [INFERRED]
+  tests/test_config.py → aerotouch/config.py
 - `ClassifierTests` --uses--> `Config`  [INFERRED]
   tests/test_classifier.py → aerotouch/config.py
 - `Driver` --uses--> `Config`  [INFERRED]
@@ -53,18 +55,16 @@
   tests/test_state_machine.py → aerotouch/cursor_mapper.py
 - `Driver` --uses--> `GestureStateMachine`  [INFERRED]
   tests/test_state_machine.py → aerotouch/state_machine.py
-- `Driver` --uses--> `State`  [INFERRED]
-  tests/test_state_machine.py → aerotouch/state_machine.py
 
 ## Communities (17 total, 7 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.09
-Nodes (16): CapturedFrame, CaptureThread, Thread 1: capture kamera. Frame di-flip (cermin) dan ditaruh di buffer tunggal., Config, InferenceThread, Thread 2: MediaPipe HandLandmarker (LIVE_STREAM + detect_async)., main(), Pipeline (+8 more)
-
-### Community 1 - "Community 1"
 Cohesion: 0.19
 Nodes (5): Driver, LeftButtonTests, ModeTests, Menyuapi state machine pada 30 fps dan mengumpulkan perintah., Masuk mode kursor: telapak terbuka ditahan > engage_hold_s.
+
+### Community 1 - "Community 1"
+Cohesion: 0.12
+Nodes (15): CapturedFrame, CaptureThread, Thread 1: capture kamera. Frame di-flip (cermin) dan ditaruh di buffer tunggal., Config, InferenceThread, Thread 2: MediaPipe HandLandmarker (LIVE_STREAM + detect_async)., main(), Pipeline (+7 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.08
@@ -95,19 +95,19 @@ Cohesion: 0.35
 Nodes (6): CursorMapper, State, CursorMapperTests, FreezeTests, RightClickTests, ScrollTests
 
 ## Knowledge Gaps
-- **47 isolated node(s):** `Titik masuk untuk PyInstaller (setara `python -m gesture_core`).`, `Titik masuk untuk PyInstaller (setara `python -m aerotouch`).`, `Menyuapi state machine pada 30 fps dan mengumpulkan perintah.`, `Masuk mode kursor: telapak terbuka ditahan > engage_hold_s.`, `Smoke test pipeline end-to-end tanpa kamera/MediaPipe: landmark sintetis -> back` (+42 more)
+- **46 isolated node(s):** `Titik masuk untuk PyInstaller (setara `python -m aerotouch`).`, `Menyuapi state machine pada 30 fps dan mengumpulkan perintah.`, `Masuk mode kursor: telapak terbuka ditahan > engage_hold_s.`, `Smoke test pipeline end-to-end tanpa kamera/MediaPipe: landmark sintetis -> back`, `Generator landmark tangan sintetis (tangan menghadap kamera, jari ke atas, y ke` (+41 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Config` connect `Community 0` to `Community 1`, `Community 4`, `Community 5`, `Community 6`, `Community 8`?**
-  _High betweenness centrality (0.311) - this node is a cross-community bridge._
-- **Why does `DryRunBackend` connect `Community 2` to `Community 0`?**
-  _High betweenness centrality (0.141) - this node is a cross-community bridge._
+- **Why does `Config` connect `Community 1` to `Community 0`, `Community 4`, `Community 5`, `Community 6`, `Community 8`, `Community 10`?**
+  _High betweenness centrality (0.316) - this node is a cross-community bridge._
+- **Why does `DryRunBackend` connect `Community 2` to `Community 1`?**
+  _High betweenness centrality (0.143) - this node is a cross-community bridge._
 - **Why does `GestureStateMachine` connect `Community 6` to `Community 0`, `Community 1`, `Community 4`, `Community 5`, `Community 8`, `Community 9`?**
-  _High betweenness centrality (0.128) - this node is a cross-community bridge._
+  _High betweenness centrality (0.130) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `Driver` (e.g. with `Config` and `CursorMapper`) actually correct?**
   _`Driver` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 12 inferred relationships involving `GestureStateMachine` (e.g. with `Driver` and `ModeTests`) actually correct?**
